@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>For You</title>
   <link rel="preconnect" href="https://googleapis.com" />
   <link rel="preconnect" href="https://gstatic.com" crossorigin />
@@ -17,11 +18,7 @@
       --border: #ede6dc;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       min-height: 100dvh;
@@ -44,9 +41,27 @@
       border-radius: 20px;
       padding: 36px 28px 32px;
       box-shadow: 0 12px 32px rgba(58, 50, 45, 0.06);
-      position: relative;
-      transition: transform 0.3s ease;
     }
+
+    .locked-view {
+      text-align: center;
+      padding: 36px 12px;
+      color: var(--muted);
+    }
+
+    .locked-view h2 {
+      font-weight: 400;
+      font-size: 24px;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .locked-view p {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 13px;
+    }
+
+    .hidden { display: none; }
 
     .top-tag {
       font-family: "Plus Jakarta Sans", sans-serif;
@@ -65,7 +80,6 @@
       height: 6px;
       border-radius: 50%;
       background-color: var(--accent);
-      display: inline-block;
     }
 
     .letter-body {
@@ -73,7 +87,6 @@
       line-height: 1.65;
       white-space: pre-wrap;
       min-height: 220px;
-      color: var(--ink);
     }
 
     .cursor {
@@ -117,7 +130,6 @@
     .signoff {
       font-style: italic;
       font-size: 20px;
-      color: var(--ink);
     }
 
     .replay-btn {
@@ -129,34 +141,36 @@
       border-radius: 999px;
       padding: 6px 12px;
       cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .replay-btn:hover {
-      color: var(--ink);
-      border-color: var(--accent);
     }
   </style>
 </head>
 <body>
   <main class="card">
-    <div class="top-tag">
-      <span id="date-label">Dec 14, 2026</span>
-      <span class="dot"></span>
+    <div id="locked-view" class="locked-view">
+      <h2>Locked Note ♡</h2>
+      <p>Tap your charm to unlock this message.</p>
     </div>
 
-    <div class="letter-body">
-      <span id="typed-text"></span><span id="cursor" class="cursor"></span>
-    </div>
-
-    <div id="footer" class="footer">
-      <span class="signoff" id="signoff-text">always yours ♡</span>
-      <button class="replay-btn" id="replay-btn" type="button">read again</button>
+    <div id="letter-view" class="hidden">
+      <div class="top-tag">
+        <span id="date-label"></span>
+        <span class="dot"></span>
+      </div>
+      <div class="letter-body">
+        <span id="typed-text"></span><span id="cursor" class="cursor"></span>
+      </div>
+      <div id="footer" class="footer">
+        <span class="signoff" id="signoff-text"></span>
+        <button class="replay-btn" id="replay-btn" type="button">read again</button>
+      </div>
     </div>
   </main>
 
   <script>
-    // 1. Customize your letter here:
+    // 1. Set your secret key (put this after # in your NFC tag URL)
+    const SECRET_KEY = "sunshine-8492";
+
+    // 2. Customize your letter
     const LETTER_CONFIG = {
       date: "A little note for you",
       signoff: "always yours ♡",
@@ -164,20 +178,18 @@
 
 I made this little charm so that whenever you tap your phone to it, you get a tiny reminder of how much I adore you.
 
-Thank you for making ordinary days feel softer, brighter, and infinitely happier just by being in them.
-
 Keep this close whenever you miss me.`
     };
 
+    const lockedView = document.getElementById("locked-view");
+    const letterView = document.getElementById("letter-view");
     const typedEl = document.getElementById("typed-text");
     const cursorEl = document.getElementById("cursor");
     const footerEl = document.getElementById("footer");
-    const dateEl = document.getElementById("date-label");
-    const signoffEl = document.getElementById("signoff-text");
     const replayBtn = document.getElementById("replay-btn");
 
-    dateEl.textContent = LETTER_CONFIG.date;
-    signoffEl.textContent = LETTER_CONFIG.signoff;
+    document.getElementById("date-label").textContent = LETTER_CONFIG.date;
+    document.getElementById("signoff-text").textContent = LETTER_CONFIG.signoff;
 
     let timerId = null;
 
@@ -185,7 +197,6 @@ Keep this close whenever you miss me.`
       if (char === "\n") return 420;
       if (char === "." || char === "!" || char === "?") return 360;
       if (char === ",") return 210;
-      // Slight human variation in keystroke timing
       return 38 + Math.random() * 34;
     }
 
@@ -210,12 +221,22 @@ Keep this close whenever you miss me.`
         }
       }
 
-      // Brief pause before the first letter appears
       timerId = setTimeout(typeNext, 500);
     }
 
+    function checkAccess() {
+      const currentHash = window.location.hash.replace("#", "");
+      if (currentHash === SECRET_KEY) {
+        // Erase the secret key from the URL bar right after unlocking
+        history.replaceState(null, "", window.location.pathname);
+        lockedView.classList.add("hidden");
+        letterView.classList.remove("hidden");
+        startTyping();
+      }
+    }
+
     replayBtn.addEventListener("click", startTyping);
-    window.addEventListener("load", startTyping);
+    window.addEventListener("load", checkAccess);
   </script>
 </body>
 </html>
